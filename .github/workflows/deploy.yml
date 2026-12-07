@@ -23,7 +23,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Get the site from kosher-wishlist
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: nomaloy/kosher-wishlist
           sparse-checkout: noshscore
@@ -33,7 +33,7 @@ jobs:
         run: |
           SHA=$(git -C src rev-parse HEAD:noshscore)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          LAST=$(curl -fsSL https://noshscore.com/.tree 2>/dev/null || true)
+          LAST=$(curl -fsSL https://noshscore.com/build.txt 2>/dev/null || true)
           if [ "$LAST" = "$SHA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - name: Prepare
         if: steps.check.outputs.skip != '1'
@@ -41,17 +41,16 @@ jobs:
           mkdir site && cp -r src/noshscore/. site/
           rm -f site/setup.sql
           echo "noshscore.com" > site/CNAME
-          echo "${{ steps.check.outputs.sha }}" > site/.tree
+          echo "${{ steps.check.outputs.sha }}" > site/build.txt
           V=$(echo "${{ steps.check.outputs.sha }}" | cut -c1-8)
           # make browsers load the new files after every deploy
           sed -i -e "s#href=\"styles.css\"#href=\"styles.css?v=$V\"#" -e "s#src=\"app.js\"#src=\"app.js?v=$V\"#" -e "s#src=\"config.js\"#src=\"config.js?v=$V\"#" site/index.html
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.skip != '1'
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         if: steps.check.outputs.skip != '1'
         with:
           path: site
-          include-hidden-files: true
       - id: deployment
         if: steps.check.outputs.skip != '1'
         uses: actions/deploy-pages@v4
