@@ -1,0 +1,54 @@
+# Publishes noshscore.com from the noshscore/ folder of nomaloy/kosher-wishlist,
+# where the site and its data are built. Runs every 30 minutes, so changes
+# pushed there go live within half an hour. "Run workflow" publishes right away.
+name: Deploy NoshScore
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get the site from kosher-wishlist
+        uses: actions/checkout@v4
+        with:
+          repository: nomaloy/kosher-wishlist
+          sparse-checkout: noshscore
+          path: src
+      - name: Skip if nothing changed since the last deploy
+        id: check
+        run: |
+          SHA=$(git -C src rev-parse HEAD:noshscore)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          LAST=$(curl -fsSL https://noshscore.com/.tree 2>/dev/null || true)
+          if [ "$LAST" = "$SHA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Prepare
+        if: steps.check.outputs.skip != '1'
+        run: |
+          mkdir site && cp -r src/noshscore/. site/
+          rm -f site/setup.sql
+          echo "noshscore.com" > site/CNAME
+          echo "${{ steps.check.outputs.sha }}" > site/.tree
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.skip != '1'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.skip != '1'
+        with:
+          path: site
+          include-hidden-files: true
+      - id: deployment
+        if: steps.check.outputs.skip != '1'
+        uses: actions/deploy-pages@v4
