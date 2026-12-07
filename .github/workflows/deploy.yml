@@ -42,6 +42,9 @@ jobs:
           rm -f site/setup.sql
           echo "noshscore.com" > site/CNAME
           echo "${{ steps.check.outputs.sha }}" > site/.tree
+          V=$(echo "${{ steps.check.outputs.sha }}" | cut -c1-8)
+          # make browsers load the new files after every deploy
+          sed -i -e "s#href=\"styles.css\"#href=\"styles.css?v=$V\"#" -e "s#src=\"app.js\"#src=\"app.js?v=$V\"#" -e "s#src=\"config.js\"#src=\"config.js?v=$V\"#" site/index.html
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.skip != '1'
       - uses: actions/upload-pages-artifact@v3
