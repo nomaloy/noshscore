@@ -40,7 +40,7 @@ jobs:
         if: steps.check.outputs.skip != '1'
         run: |
           mkdir site && cp -r src/noshscore/. site/
-          rm -f site/setup.sql
+          rm -f site/*.sql && rm -rf site/email site/functions
           echo "noshscore.com" > site/CNAME
           echo "${{ steps.check.outputs.sha }}" > site/build.txt
           V=$(echo "${{ steps.check.outputs.sha }}" | cut -c1-8)
