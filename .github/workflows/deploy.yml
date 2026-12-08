@@ -52,6 +52,9 @@ jobs:
         if: steps.check.outputs.skip != '1'
         with:
           path: site
+      - name: Give GitHub a moment to register the upload
+        if: steps.check.outputs.skip != '1'
+        run: sleep 20
       - id: deployment
         if: steps.check.outputs.skip != '1'
         uses: actions/deploy-pages@v5
