@@ -47,10 +47,10 @@ jobs:
           sed -i -e "s#href=\"styles.css\"#href=\"styles.css?v=$V\"#" -e "s#src=\"app.js\"#src=\"app.js?v=$V\"#" -e "s#src=\"config.js\"#src=\"config.js?v=$V\"#" site/index.html
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.skip != '1'
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: steps.check.outputs.skip != '1'
         with:
           path: site
       - id: deployment
         if: steps.check.outputs.skip != '1'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
