@@ -32,7 +32,10 @@ jobs:
       - name: Skip if nothing changed since the last deploy
         id: check
         run: |
-          SHA=$(git -C src rev-parse HEAD:noshscore)
+          # scores change without a commit, so they count as a change too
+          curl -fsS "https://emocjlbhxfzzumfyyqjo.supabase.co/rest/v1/restaurant_scores?select=*&order=restaurant_id" \
+            -H "apikey: sb_publishable_SODEs2A_OoFDXVaZV8YOAg_cONO5jpy" -o scores.json || echo "[]" > scores.json
+          SHA=$(git -C src rev-parse HEAD:noshscore)-$(sha1sum scores.json | cut -c1-8)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           LAST=$(curl -fsSL https://noshscore.com/build.txt 2>/dev/null || true)
           if [ "$LAST" = "$SHA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
@@ -40,7 +43,9 @@ jobs:
         if: steps.check.outputs.skip != '1'
         run: |
           mkdir site && cp -r src/noshscore/. site/
-          rm -f site/*.sql && rm -rf site/email site/functions
+          rm -f site/*.sql && rm -rf site/email site/functions site/seo
+          # plain pages for search engines: /r/<place>/, /kosher/<area>/, sitemap.xml
+          python3 src/noshscore/seo/build_pages.py src/noshscore/data/restaurants.json site scores.json
           echo "noshscore.com" > site/CNAME
           echo "${{ steps.check.outputs.sha }}" > site/build.txt
           V=$(echo "${{ steps.check.outputs.sha }}" | cut -c1-8)
