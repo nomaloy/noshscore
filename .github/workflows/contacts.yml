@@ -31,6 +31,8 @@ jobs:
           cat ny.geojsonseq nj.geojsonseq > food.geojsonseq
       - name: Match and read websites
         run: mkdir out && python3 -I src/tools/contacts.py src/tools/restaurants.json food.geojsonseq out
+      - name: Print the results (so they can be read from the log)
+        run: echo "=====CSV=====" && cat out/contacts.csv && echo "=====END====="
       - uses: actions/upload-artifact@v5
         with:
           name: contacts
