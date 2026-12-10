@@ -1,0 +1,19 @@
+name: Scan restaurant websites
+# Run by hand. Reads each website in tools/scan_urls.tsv for an email and Instagram account.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: nomaloy/kosher-wishlist
+          sparse-checkout: tools
+          path: src
+      - name: Read websites
+        run: python3 -I src/tools/contacts.py --urls src/tools/scan_urls.tsv scan.csv
+      - name: Print the results (so they can be read from the log)
+        run: echo "=====CSV=====" && cat scan.csv && echo "=====END====="
