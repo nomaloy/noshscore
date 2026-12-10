@@ -1,0 +1,38 @@
+name: Find restaurant contacts
+# Run by hand. Matches every restaurant to OpenStreetMap (Geofabrik extracts) and reads
+# restaurant websites for an email and Instagram account. Result: a "contacts" artifact.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  contacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: nomaloy/kosher-wishlist
+          sparse-checkout: tools
+          path: src
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Download New York and New Jersey map data
+        run: |
+          curl -fsSL -o ny.pbf https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf
+          curl -fsSL -o nj.pbf https://download.geofabrik.de/north-america/us/new-jersey-latest.osm.pbf
+      - name: Keep only food places
+        run: |
+          for s in ny nj; do
+            osmium tags-filter $s.pbf nwr/amenity=restaurant,cafe,fast_food,ice_cream,bar,pub,food_court,biergarten \
+              nwr/shop=bakery,deli,confectionery,pastry,butcher,supermarket,convenience,seafood,beverages,coffee,tea,chocolate,frozen_food,greengrocer,wine,food \
+              nwr/cuisine -o $s-food.pbf
+            osmium export $s-food.pbf -f geojsonseq -o $s.geojsonseq --geometry-types=point,polygon
+          done
+          cat ny.geojsonseq nj.geojsonseq > food.geojsonseq
+      - name: Match and read websites
+        run: mkdir out && python3 src/tools/contacts.py src/tools/restaurants.json food.geojsonseq out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: contacts
+          path: out/
+          retention-days: 30
