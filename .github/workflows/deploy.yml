@@ -35,7 +35,9 @@ jobs:
           # scores change without a commit, so they count as a change too
           curl -fsS "https://emocjlbhxfzzumfyyqjo.supabase.co/rest/v1/restaurant_scores?select=*&order=restaurant_id" \
             -H "apikey: sb_publishable_SODEs2A_OoFDXVaZV8YOAg_cONO5jpy" -o scores.json || echo "[]" > scores.json
-          SHA=$(git -C src rev-parse HEAD:noshscore)-$(sha1sum scores.json | cut -c1-8)
+          curl -fsS "https://emocjlbhxfzzumfyyqjo.supabase.co/rest/v1/restaurant_photos?select=id&order=id" \
+            -H "apikey: sb_publishable_SODEs2A_OoFDXVaZV8YOAg_cONO5jpy" -o photos.json || echo "[]" > photos.json
+          SHA=$(git -C src rev-parse HEAD:noshscore)-$(cat scores.json photos.json | sha1sum | cut -c1-8)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           LAST=$(curl -fsSL https://noshscore.com/build.txt 2>/dev/null || true)
           if [ "$LAST" = "$SHA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
