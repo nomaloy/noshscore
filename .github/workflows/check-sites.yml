@@ -1,0 +1,25 @@
+name: Check restaurant websites
+# Run by hand. Loads each website in tools/site_candidates.tsv (kosher-wishlist) and reports
+# whether it opens and whether the restaurant's name is on it, before it is linked on NoshScore.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: nomaloy/kosher-wishlist
+          sparse-checkout: tools
+          path: src
+      - name: Check sites
+        run: python3 -I src/tools/check_sites.py src/tools/site_candidates.tsv sites.tsv
+      - name: Print the results (so they can be read from the log)
+        run: echo "=====TSV=====" && cat sites.tsv && echo "=====END====="
+      - uses: actions/upload-artifact@v5
+        with:
+          name: sites
+          path: sites.tsv
+          retention-days: 30
